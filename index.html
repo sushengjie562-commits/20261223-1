@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#123c69">
+  <meta name="description" content="《星雲小水滴：水循環大冒險》是一款使用 p5.js 製作的教育電玩，適合國小五年級學生練習水循環與天氣概念。">
+  <title>星雲小水滴：水循環大冒險｜p5.js 教育電玩</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game-shell" aria-label="星雲小水滴水循環大冒險遊戲">
+    <div id="canvas-holder" aria-hidden="true"></div>
+
+    <!-- 遊戲資訊列：分數、進度與工具按鈕 -->
+    <header id="hud" class="hidden" aria-label="遊戲狀態">
+      <div class="hud-brand">
+        <span class="hud-drop" aria-hidden="true">💧</span>
+        <div>
+          <strong>星雲小水滴</strong>
+          <small id="zone-label">湖畔蒸發站</small>
+        </div>
+      </div>
+
+      <div class="hud-stats" aria-label="分數與收集進度">
+        <div class="stat-pill" title="目前分數"><span>⭐</span><strong id="score-value">0</strong></div>
+        <div class="stat-pill" title="答對題數"><span>✓</span><strong id="correct-value">0 / 6</strong></div>
+        <div class="stat-pill" title="收集到的水滴"><span>💧</span><strong id="droplet-value">0 / 12</strong></div>
+        <div class="stat-pill time-pill" title="遊玩時間"><span>⏱</span><strong id="time-value">00:00</strong></div>
+      </div>
+
+      <nav class="hud-actions" aria-label="遊戲工具">
+        <button id="help-button" class="icon-button" type="button" aria-label="查看操作說明" title="操作說明">?</button>
+        <button id="sound-button" class="icon-button" type="button" aria-label="關閉音效" title="音效開關">🔊</button>
+        <button id="pause-button" class="icon-button" type="button" aria-label="暫停遊戲" title="暫停">Ⅱ</button>
+      </nav>
+
+      <div id="journey-progress" aria-label="三個提問站進度">
+        <div class="journey-line" aria-hidden="true"><span id="journey-fill"></span></div>
+        <div class="journey-stop" data-stop="0"><span>1</span><small>蒸發</small></div>
+        <div class="journey-stop" data-stop="1"><span>2</span><small>凝結</small></div>
+        <div class="journey-stop" data-stop="2"><span>3</span><small>降水</small></div>
+        <div class="journey-stop finish-stop" data-stop="3"><span>◆</span><small>水晶</small></div>
+      </div>
+    </header>
+
+    <!-- 開場故事與主選單 -->
+    <section id="title-screen" class="screen-panel title-panel" aria-labelledby="game-title">
+      <div class="eyebrow">p5.js 教育電玩・國小五年級自然科學</div>
+      <h1 id="game-title">星雲小水滴</h1>
+      <p class="subtitle">水循環大冒險</p>
+      <p class="story-copy">
+        一場神祕的霧把「水循環水晶」打散成三道關卡。跟著小小探險家走過湖畔、雲端與山坡，
+        回答三位提問者各兩道問題，收集散落的水滴，讓彩虹重新回到星雲村！
+      </p>
+
+      <div class="feature-grid" aria-label="遊戲特色">
+        <div><span>🦉</span><strong>3 位提問者</strong><small>每位隨機出 2 題</small></div>
+        <div><span>☁️</span><strong>提示小幫手朵朵</strong><small>卡住時飛來幫忙</small></div>
+        <div><span>🌈</span><strong>雙結局</strong><small>依答對題數決定</small></div>
+      </div>
+
+      <div class="title-actions">
+        <button id="start-button" class="primary-button" type="button">▶ 開始冒險</button>
+        <button id="how-button" class="secondary-button" type="button">操作說明</button>
+      </div>
+      <p id="best-score" class="best-score" aria-live="polite"></p>
+      <p id="load-status" class="load-status" role="status">正在載入題庫與素材……</p>
+    </section>
+
+    <!-- 操作說明 -->
+    <section id="help-screen" class="screen-panel modal-panel hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <button class="close-button" type="button" data-close-help aria-label="關閉操作說明">×</button>
+      <div class="eyebrow">出發前先看一下</div>
+      <h2 id="help-title">怎麼玩？</h2>
+      <div class="help-grid">
+        <article>
+          <span class="help-icon">⌨️</span>
+          <h3>電腦操作</h3>
+          <p><kbd>←</kbd><kbd>→</kbd> 或 <kbd>A</kbd><kbd>D</kbd> 移動</p>
+          <p><kbd>Space</kbd> / <kbd>W</kbd> 跳躍收集水滴</p>
+          <p><kbd>1</kbd>～<kbd>4</kbd> 作答，<kbd>H</kbd> 呼叫朵朵</p>
+        </article>
+        <article>
+          <span class="help-icon">📱</span>
+          <h3>手機操作</h3>
+          <p>按住畫面左下角按鈕左右移動</p>
+          <p>點右下角按鈕跳躍</p>
+          <p>直接點選答案與提示按鈕</p>
+        </article>
+        <article>
+          <span class="help-icon">🏆</span>
+          <h3>過關規則</h3>
+          <p>三位提問者各回答 2 題，共 6 題。</p>
+          <p>答對至少 4 題，就能修復水循環水晶。</p>
+          <p>提示會扣少量分數，但能幫你想清楚。</p>
+        </article>
+      </div>
+      <button class="primary-button" type="button" data-close-help>知道了，準備出發</button>
+    </section>
+
+    <!-- 角色對話 -->
+    <section id="dialogue-panel" class="dialogue-panel hidden" role="dialog" aria-modal="false" aria-labelledby="speaker-name">
+      <div class="speaker-badge" id="speaker-avatar" aria-hidden="true">🦉</div>
+      <div class="dialogue-copy">
+        <div class="speaker-row">
+          <strong id="speaker-name">提問者</strong>
+          <span id="speaker-role">水循環守護者</span>
+        </div>
+        <p id="dialogue-text"></p>
+      </div>
+      <button id="dialogue-next" class="primary-button compact-button" type="button">繼續 ▸</button>
+    </section>
+
+    <!-- 題目面板 -->
+    <section id="question-panel" class="question-panel hidden" role="dialog" aria-modal="true" aria-labelledby="question-text">
+      <div class="question-topline">
+        <div>
+          <span id="question-category" class="category-chip">蒸發</span>
+          <span id="question-difficulty" class="difficulty-chip">難度：易</span>
+        </div>
+        <div class="question-meta">
+          <span id="question-count">第 1 / 6 題</span>
+          <span id="question-timer">⏱ 0 秒</span>
+        </div>
+      </div>
+
+      <div class="question-heading">
+        <div class="questioner-mini" aria-hidden="true">🦉</div>
+        <div>
+          <p id="question-speaker" class="question-speaker">提問者 1・阿蒸問你：</p>
+          <h2 id="question-text">題目載入中……</h2>
+        </div>
+      </div>
+
+      <div id="answer-list" class="answer-list" role="group" aria-label="答案選項"></div>
+
+      <div id="hint-box" class="hint-box hidden" aria-live="polite">
+        <div class="hint-cloud" aria-hidden="true">☁️</div>
+        <div>
+          <strong>朵朵的提示</strong>
+          <p id="hint-text"></p>
+        </div>
+      </div>
+
+      <div id="feedback-box" class="feedback-box hidden" aria-live="polite">
+        <div id="feedback-icon" aria-hidden="true">🎉</div>
+        <div>
+          <strong id="feedback-title">答對了！</strong>
+          <p id="feedback-text"></p>
+          <p id="feedback-score" class="feedback-score"></p>
+        </div>
+      </div>
+
+      <div class="question-actions">
+        <button id="hint-button" class="hint-button" type="button">☁️ 呼叫朵朵提示 <small>−10 分</small></button>
+        <button id="continue-button" class="primary-button compact-button hidden" type="button">繼續冒險 ▸</button>
+      </div>
+    </section>
+
+    <!-- 場景轉換字卡 -->
+    <div id="scene-card" class="scene-card hidden" aria-live="polite">
+      <small id="scene-card-kicker">進入新場景</small>
+      <strong id="scene-card-title">湖畔蒸發站</strong>
+      <span id="scene-card-subtitle">陽光正在把湖水變成水蒸氣</span>
+    </div>
+
+    <!-- 暫停 -->
+    <section id="pause-screen" class="screen-panel modal-panel small-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="eyebrow">休息一下</div>
+      <h2 id="pause-title">遊戲暫停</h2>
+      <p>水滴不會跑掉，準備好再繼續。</p>
+      <div class="stack-actions">
+        <button id="resume-button" class="primary-button" type="button">繼續遊戲</button>
+        <button id="restart-from-pause" class="secondary-button" type="button">重新開始</button>
+        <button id="home-from-pause" class="ghost-button" type="button">回到主畫面</button>
+      </div>
+    </section>
+
+    <!-- 結局與學習回顧 -->
+    <section id="ending-screen" class="screen-panel ending-panel hidden" role="dialog" aria-modal="true" aria-labelledby="ending-title">
+      <div id="ending-emblem" class="ending-emblem" aria-hidden="true">🌈</div>
+      <div class="eyebrow" id="ending-kicker">冒險完成</div>
+      <h2 id="ending-title">水循環水晶修復成功！</h2>
+      <p id="ending-copy" class="ending-copy"></p>
+
+      <div class="result-grid" aria-label="本局成績">
+        <div><small>總分</small><strong id="result-score">0</strong></div>
+        <div><small>答對</small><strong id="result-correct">0 / 6</strong></div>
+        <div><small>水滴</small><strong id="result-droplets">0 / 12</strong></div>
+        <div><small>時間</small><strong id="result-time">00:00</strong></div>
+      </div>
+
+      <div class="mastery-box">
+        <h3>三個概念掌握度</h3>
+        <div id="mastery-list"></div>
+      </div>
+
+      <details class="review-box">
+        <summary>查看本局題目與解析</summary>
+        <div id="review-list"></div>
+      </details>
+
+      <div class="title-actions ending-actions">
+        <button id="play-again-button" class="primary-button" type="button">↻ 再玩一次</button>
+        <button id="home-button" class="secondary-button" type="button">回到主畫面</button>
+      </div>
+    </section>
+
+    <!-- 手機觸控按鈕 -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="觸控操作">
+      <div class="touch-left">
+        <button id="touch-left-button" type="button" aria-label="向左移動">◀</button>
+        <button id="touch-right-button" type="button" aria-label="向右移動">▶</button>
+      </div>
+      <button id="touch-jump-button" class="touch-jump" type="button" aria-label="跳躍">↑<small>跳</small></button>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <p id="screen-reader-status" class="sr-only" aria-live="polite"></p>
+  </main>
+
+  <noscript>
+    <div class="noscript-message">這個遊戲需要啟用 JavaScript 才能遊玩。</div>
+  </noscript>
+
+  <script src="lib/p5.min.js"></script>
+  <script src="data/questions-fallback.js"></script>
+  <script src="sketch.js"></script>
+</body>
+</html>
